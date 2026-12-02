@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android Studio Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#1e1f22;--p:#2b2d30;--p2:#26272a;--ln:#393b40;--tx:#dfe1e5;--mu:#8b8e94;--ac:#3574f0;--gr:#3ddc84;--rd:#f75464;--yl:#e5c07b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:30px 40px 1fr 210px 22px;height:100vh;min-width:980px}
+.menubar{display:flex;background:var(--p);border-bottom:1px solid var(--ln);padding:0 6px;align-items:center}
+.menu{position:relative;padding:5px 10px;cursor:default}
+.menu:hover{background:#3a3c41;border-radius:4px}
+.dd{display:none;position:absolute;top:100%;left:0;background:var(--p);border:1px solid var(--ln);border-radius:6px;min-width:200px;z-index:50;padding:4px;box-shadow:0 8px 24px #0008}
+.menu:hover .dd{display:block}
+.dd div{padding:5px 10px;border-radius:4px;display:flex;justify-content:space-between;gap:20px}
+.dd div:hover{background:var(--ac)}
+.dd small{color:var(--mu)}
+.toolbar{display:flex;align-items:center;gap:8px;background:var(--p);border-bottom:1px solid var(--ln);padding:0 10px}
+.toolbar .sp{flex:1}
+.tb{background:#393b40;border:1px solid #4a4d52;border-radius:6px;padding:4px 10px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tb:hover{background:#45484e}
+.tb.run{background:#2e7d32;border-color:#3a9a40}
+.tb.run:hover{background:#38963c}
+.tb.stop{color:#ff8a8a}
+.tb:disabled{opacity:.45;cursor:default}
+select{background:#393b40;border:1px solid #4a4d52;border-radius:6px;padding:4px 6px}
+.mid{display:flex;min-height:0}
+.tree{width:210px;background:var(--p);border-right:1px solid var(--ln);overflow:auto;padding:6px 0;flex:none}
+.tree h4{margin:2px 10px 6px;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.tree .row{padding:2px 10px;cursor:pointer;white-space:nowrap;display:flex;gap:6px}
+.tree .row:hover{background:#34363a}
+.tree .row.on{background:#2f4a85}
+.tree .dir{color:var(--mu)}
+.center{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+.tabs{display:flex;background:var(--p);border-bottom:1px solid var(--ln);height:32px;align-items:flex-end;flex:none}
+.tab{padding:6px 12px;border-right:1px solid var(--ln);cursor:pointer;display:flex;gap:8px;align-items:center;color:var(--mu)}
+.tab.on{color:var(--tx);background:var(--bg);box-shadow:inset 0 -2px 0 var(--ac)}
+.tab b{font-weight:400;opacity:.5}.tab b:hover{opacity:1;color:var(--rd)}
+.modes{margin-left:auto;display:flex;gap:2px;padding:0 8px 4px}
+.modes button{background:none;border:1px solid #4a4d52;padding:2px 10px;cursor:pointer}
+.modes button:first-child{border-radius:6px 0 0 6px}.modes button:last-child{border-radius:0 6px 6px 0}
+.modes button.on{background:var(--ac);border-color:var(--ac)}
+.editor{flex:1;position:relative;display:flex;min-height:0;font:13px/20px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#gut{width:46px;padding:8px 8px 8px 0;text-align:right;color:#6b6f76;background:var(--p2);overflow:hidden;white-space:pre;flex:none}
+.cw{position:relative;flex:1;min-width:0}
+#hl,#ta{position:absolute;inset:0;margin:0;padding:8px 12px;font:inherit;white-space:pre;tab-size:4;border:0;overflow:auto;letter-spacing:0}
+#hl{pointer-events:none;overflow:hidden;color:#bcbec4}
+#ta{background:transparent;color:transparent;caret-color:#fff;outline:none;resize:none}
+#ta::selection{background:#2f4a85;color:transparent}
+#hl .c{color:#7a7e85;font-style:italic}#hl .s{color:#6aab73}#hl .k{color:#cf8e6d}#hl .a{color:#b3ae60}#hl .n{color:#2aacb8}#hl .t{color:#c77dbb}
+.xml #hl .k{color:#e8bf6a}.xml #hl .a{color:#bcbec4}.xml #hl .s{color:#6aab73}
+.design{flex:1;display:none;min-height:0}
+.palette{width:150px;background:var(--p);border-right:1px solid var(--ln);overflow:auto;padding:8px;flex:none}
+.palette h4{margin:6px 0;font-size:11px;color:var(--mu);text-transform:uppercase}
+.pi{padding:6px 8px;margin-bottom:4px;background:#34363a;border:1px solid #45484e;border-radius:6px;cursor:grab;user-select:none}
+.pi:hover{border-color:var(--ac)}
+.canvaswrap{flex:1;overflow:auto;background:#17181a;display:flex;justify-content:center;padding:18px;min-width:0}
+.canvas{background:#fff;color:#222;box-shadow:0 0 0 1px #555,0 10px 30px #000a;display:flex;flex-direction:column;flex:none;border-radius:4px;overflow:hidden}
+.props{width:250px;background:var(--p);border-left:1px solid var(--ln);overflow:auto;flex:none;padding:8px}
+.props h4{margin:6px 0;font-size:11px;color:var(--mu);text-transform:uppercase}
+.ctree div{padding:2px 6px;cursor:pointer;border-radius:4px;white-space:nowrap}
+.ctree div:hover{background:#34363a}.ctree div.on{background:#2f4a85}
+.pr{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.pr label{width:90px;color:var(--mu);font-size:12px;flex:none}
+.pr input,.pr select{flex:1;min-width:0;background:#1e1f22;border:1px solid #4a4d52;border-radius:4px;padding:3px 6px}
+.pbtn{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}
+.pbtn button{background:#393b40;border:1px solid #4a4d52;border-radius:4px;padding:3px 8px;cursor:pointer}
+.pbtn button:hover{background:#45484e}
+.emu{width:400px;background:var(--p);border-left:1px solid var(--ln);display:flex;flex-direction:column;flex:none}
+.emuh{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--ln);color:var(--mu);font-size:12px}
+.emuh .dot{width:8px;height:8px;border-radius:50%;background:#666}.emuh .dot.on{background:var(--gr)}
+.emuarea{flex:1;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding-top:10px;min-height:0}
+#phoneBox{position:relative}
+#phone{position:absolute;left:0;top:0;transform-origin:top left;background:#0b0b0c;border-radius:36px;padding:12px;box-shadow:0 0 0 2px #444,0 12px 30px #000a}
+#screen{background:#fff;color:#222;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;position:relative;font-family:Roboto,system-ui,sans-serif}
+.sbar{height:24px;display:flex;justify-content:space-between;padding:0 14px;font-size:12px;align-items:center;flex:none;background:rgba(0,0,0,.0);z-index:3}
+.nbar{height:48px;display:flex;justify-content:space-around;align-items:center;flex:none;background:#000;color:#ddd;font-size:18px}
+.nbar span{cursor:pointer;padding:6px 18px}.nbar span:hover{color:#fff}
+#sbody{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.home{flex:1;background:linear-gradient(160deg,#233a6b,#6a3f8f 55%,#e07a5f);color:#fff;display:flex;flex-direction:column}
+.home .clock{font-size:46px;font-weight:300;text-align:center;margin-top:48px}
+.home .date{text-align:center;opacity:.85;margin-bottom:30px}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 4px;padding:0 10px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer}
+.ic i{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:22px;background:#ffffff30}
+.ic.my i{background:linear-gradient(135deg,#3ddc84,#0a8f4f)}
+.appbar{height:56px;background:#6750A4;color:#fff;display:flex;align-items:center;padding:0 16px;font-size:20px;flex:none}
+.appc{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.splash{flex:1;display:grid;place-items:center;background:#fff}
+.toast{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);background:#323232e6;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;z-index:9;max-width:85%;text-align:center}
+.crash{position:absolute;inset:0;background:#0008;display:grid;place-items:center;z-index:10}
+.crash div{background:#fff;color:#222;border-radius:24px;padding:20px;width:80%}
+.crash button{margin-top:12px;border:0;background:#6750A4;color:#fff;border-radius:20px;padding:6px 16px}
+/* widgets */
+.v{box-sizing:border-box;position:relative;min-width:0;min-height:0}
+.v-ll{display:flex;align-items:flex-start}
+.v-tv{font-size:14px;color:#222}
+.v-btn{display:inline-flex;align-items:center;justify-content:center;background:#6750A4;color:#fff;border-radius:20px;padding:0 20px;min-height:40px;font-size:14px;cursor:pointer;user-select:none;text-transform:none}
+.v-btn:active{filter:brightness(1.2)}
+.v-et{border-bottom:2px solid #6750A4;background:#f3edf7;padding:4px 10px;min-height:48px;border-radius:6px 6px 0 0;display:flex;align-items:center}
+.v-et input{width:100%;border:0;background:transparent;outline:none;font-size:15px;color:inherit}
+.v-cb,.v-sw{display:flex;align-items:center;gap:8px;min-height:40px}
+.v-cb input{width:18px;height:18px;accent-color:#6750A4}
+.tg input{display:none}.tg i{display:block;width:40px;height:22px;border-radius:11px;background:#79747e;position:relative;transition:.15s;cursor:pointer}
+.tg i:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.tg input:checked+i{background:#6750A4}.tg input:checked+i:after{left:21px}
+.v-sk input{width:100%;accent-color:#6750A4}
+.v-pb{height:6px;background:#e7e0ec;border-radius:3px;overflow:hidden;min-width:60px}.v-pb b{display:block;height:100%;background:#6750A4}
+.v-img{background:#e7e0ec;display:grid;place-items:center;color:#6750A4;font-size:26px;min-width:48px;min-height:48px}
+.v-unk{background:#ffe0e0;color:#a00;padding:4px;font-size:12px}
+.design .v > :not(.v){pointer-events:none}
+.design .v-ll{box-shadow:inset 0 0 0 1px rgba(120,130,150,.4);min-height:36px}
+.design .v:hover{outline:1px dashed #6b9cff;outline-offset:-1px}
+.design .v.sel{outline:2px solid #3574f0;outline-offset:-2px}
+.design .drop-before{box-shadow:0 -4px 0 0 #3574f0}.design .drop-after{box-shadow:0 4px 0 0 #3574f0}
+.design .drop-before-h{box-shadow:-4px 0 0 0 #3574f0}.design .drop-after-h{box-shadow:4px 0 0 0 #3574f0}
+.design .drop-in{outline:2px dashed #3574f0 !important;outline-offset:-2px;background-color:rgba(53,116,240,.08)}
+/* bottom */
+.bottom{background:var(--p2);border-top:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+.btabs{display:flex;background:var(--p);height:28px;align-items:center;border-bottom:1px solid var(--ln);flex:none}
+.bt{padding:4px 14px;cursor:pointer;color:var(--mu)}.bt.on{color:var(--tx);box-shadow:inset 0 -2px 0 var(--ac)}
+.btabs .sp{flex:1}.btabs input{background:#1e1f22;border:1px solid #4a4d52;border-radius:4px;padding:1px 6px;width:150px;margin-right:6px}
+.btabs button{background:none;border:0;cursor:pointer;color:var(--mu);margin-right:8px}
+.log{flex:1;overflow:auto;padding:6px 10px;font:12px/17px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;display:none}
+.log.on{display:block}
+.log .e{color:#f75464}.log .w{color:#e5c07b}.log .i{color:#6aab73}.log .d{color:#6fa8dc}.log .g{color:#3ddc84;font-weight:600}.log .m{color:#7a7e85}
+#term{display:none;flex-direction:column}#term.on{display:flex}
+#termOut{flex:1;overflow:auto;white-space:pre-wrap}
+.tin{display:flex;gap:6px;align-items:center}.tin input{flex:1;background:transparent;border:0;outline:none;font:inherit}
+.status{background:var(--p);border-top:1px solid var(--ln);display:flex;gap:18px;padding:0 10px;color:var(--mu);font-size:11.5px;align-items:center}
+.status .sp{flex:1}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:100}
+.modal.on{display:grid}
+.mbox{background:var(--p);border:1px solid var(--ln);border-radius:10px;width:min(720px,92vw);max-height:86vh;display:flex;flex-direction:column;padding:16px;gap:10px}
+.mbox textarea{height:300px;background:#1e1f22;border:1px solid #4a4d52;border-radius:6px;padding:8px;font:12px/16px ui-monospace,monospace;resize:vertical}
+.mbox .r{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="menubar">
+    <div class="menu"><b style="color:var(--gr)">&#9679;</b>&nbsp;MyApp</div>
+    <div class="menu">File<div class="dd"><div onclick="save(true)">Save<small>Ctrl+S</small></div><div onclick="downloadApk()">Download APK / project…</div><div onclick="exportProject()">Copy all files…</div><div onclick="resetProject()">Reset to sample project</div></div></div>
+    <div class="menu">Build<div class="dd"><div onclick="build()">Make Project</div><div onclick="buildApk()">Build APK</div><div onclick="cleanProject()">Clean Project</div></div></div>
+    <div class="menu">Run<div class="dd"><div onclick="run()">Run 'app'<small>Ctrl+Enter</small></div><div onclick="stopApp()">Stop 'app'</div></div></div>
+    <div class="menu">Help<div class="dd"><div onclick="about()">About this simulator</div></div></div>
+  </div>
+  <div class="toolbar">
+    <span style="color:var(--mu)">app ▾</span>
+    <select id="devSel" title="Virtual device"></select>
+    <select id="langSel" title="MainActivity language"><option value="java">Java</option><option value="kotlin">Kotlin</option></select>
+    <button class="tb" id="rotBtn" title="Rotate">⟳ Rotate</button>
+    <button class="tb run" id="runBtn">▶ Run</button>
+    <button class="tb stop" id="stopBtn">■ Stop</button>
+    <button class="tb" id="mkBtn">🔨 Make</button>
+    <button class="tb" id="apkBtn">📦 Build APK</button>
+    <span class="sp"></span>
+    <button class="tb" id="expBtn">📋 Copy files</button>
+    <button class="tb run" id="dlBtn">⬇ Download APK</button>
+  </div>
+  <div class="mid">
+    <div class="tree" id="tree"></div>
+    <div class="center">
+      <div class="tabs" id="tabs"></div>
+      <div class="editor" id="editor"><div id="gut"></div><div class="cw"><pre id="hl"></pre><textarea id="ta" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea></div></div>
+      <div class="design" id="design">
+        <div class="palette" id="palette"></div>
+        <div class="canvaswrap" id="cwrap"><div class="canvas design" id="canvas"></div></div>
+        <div class="props" id="props"></div>
+      </div>
+    </div>
+    <div class="emu">
+      <div class="emuh"><span class="dot" id="emuDot"></span><span id="emuName">Pixel 7 API 34</span><span style="flex:1"></span><span id="emuState">Home</span></div>
+      <div class="emuarea" id="emuArea"><div id="phoneBox"><div id="phone"><div id="screen"><div class="sbar"><span id="clk">12:00</span><span>▲ ◢ ▮</span></div><div id="sbody"></div><div class="nbar"><span id="nBack">◀</span><span id="nHome">●</span><span id="nRec">■</span></div></div></div></div></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="btabs">
+      <div class="bt on" data-p="buildLog">Build</div><div class="bt" data-p="logcat">Logcat</div><div class="bt" data-p="term">Terminal</div>
+      <span class="sp"></span><input id="lcFilter" placeholder="filter logcat"><button id="clrBtn" title="Clear">🗑</button>
+    </div>
+    <div class="log on" id="buildLog"></div>
+    <div class="log" id="logcat"></div>
+    <div class="log" id="term"><div id="termOut"></div><div class="tin"><span style="color:var(--gr)">$</span><input id="termIn" spellcheck="false" placeholder="try: help"></div></div>
+  </div>
+  <div class="status"><span id="stBuild">Gradle: idle</span><span id="stEmu">Emulator: stopped</span><span class="sp"></span><span id="stPos">Ln 1, Col 1</span><span>UTF-8</span><span id="stLang">Java</span></div>
+</div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- project files ---------- */
+const P={java:'app/src/main/java/com/example/myapp/MainActivity.java',kt:'app/src/main/java/com/example/myapp/MainActivity.kt',xml:'app/src/main/res/layout/activity_main.xml',str:'app/src/main/res/values/strings.xml',man:'app/src/main/AndroidManifest.xml',gr:'app/build.gradle.kts'};
+const DEFAULTS={
+[P.java]:`package com.example.myapp;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.*;
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+    private int count = 0;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        TextView tvCounter = findViewById(R.id.tvCounter);
+        Button btnAdd = findViewById(R.id.btnAdd);
+        EditText etName = findViewById(R.id.etName);
+        Button btnGreet = findViewById(R.id.btnGreet);
+        Switch swNotify = findViewById(R.id.swNotify);
+
+        btnAdd.setOnClickListener(v -> {
+            count++;
+            tvCounter.setText("Count: " + count);
+            Log.d("MainActivity", "count = " + count);
+        });
+
+        btnGreet.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String name = etName.getText().toString();
+                if (name.isEmpty()) {
+                    Toast.makeText(MainActivity.this, "Enter your name first", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "Hello, " + name + "!", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+
+        swNotify.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            tvCounter.setTextColor(Color.parseColor(isChecked ? "#E53935" : "#212121"));
+        });
+    }
+}
+`,
+[P.kt]:`package com.example.myapp
+
+import android.graphics.Color
+import android.os.Bundle
+import android.util.Log
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+    private var count = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val tvCounter = findViewById<TextView>(R.id.tvCounter)
+        val btnAdd = findViewById<Button>(R.id.btnAdd)
+        val etName = findViewById<EditText>(R.id.etName)
+        val btnGreet = findViewById<Button>(R.id.btnGreet)
+        val swNotify = findViewById<Switch>(R.id.swNotify)
+
+        btnAdd.setOnClickListener {
+            count++
+            tvCounter.text = "Count: $count"
+            Log.d("MainActivity", "count = $count")
+        }
+
+        btnGreet.setOnClickListener {
+            val name = etName.text.toString()
+            if (name.isEmpty()) {
+                Toast.makeText(this, "Enter your name first", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Hello, $name!", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        swNotify.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                tvCounter.setTextColor(Color.parseColor("#E53935"))
+            } else {
+                tvCounter.setTextColor(Color.parseColor("#212121"))
+            }
+        }
+    }
+}
+`,
+[P.xml]:`<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvCounter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Count: 0"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btnAdd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="8dp"
+        android:text="Add one" />
+
+    <EditText
+        android:id="@+id/etName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Your name" />
+
+    <Button
+        android:id="@+id/btnGreet"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="8dp"
+        android:text="@string/greet" />
+
+    <Switch
+        android:id="@+id/swNotify"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Highlight counter" />
+</LinearLayout>
+`,
+[P.str]:`<resources>
+    <string name="app_name">MyApp</string>
+    <string name="greet">Greet me</string>
+</resources>
+`,
+[P.man]:`<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:label="@string/app_name"
+        android:theme="@style/Theme.MyApp">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+`,
+[P.gr]:`plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.example.myapp"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.example.myapp"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.11.0")
+}
+`};
+let files=JSON.parse(JSON.stringify(DEFAULTS));
+try{const s=JSON.parse(localStorage.getItem('asim-files')||'null');if(s&&s[P.kt]&&s[P.xml])files=Object.assign(files,s)}catch(e){}
+let lang='java';try{lang=localStorage.getItem('asim-lang')||'java'}catch(e){}
+const codeFile=()=>lang==='java'?P.java:P.kt;
+let openTabs=[codeFile(),P.xml],active=codeFile(),mode='code';
+function save(manual){try{localStorage.setItem('asim-files',JSON.stringify(files))}catch(e){}if(manual)$('#stBuild').textContent='Saved'}
+const fname=p=>p.split('/').pop();
+
+/* ---------- syntax highlight ---------- */
+function hl(text,re,cls){let out='',last=0,m;re.lastIndex=0;while((m=re.exec(text))){out+=esc2(text.slice(last,m.index));let k=0;for(let i=1;i<m.length;i++)if(m[i]!==undefined){k=i-1;break}out+='<span class="'+cls[k]+'">'+esc2(m[0])+'</span>';last=m.index+m[0].length;if(m[0]==='')re.lastIndex++}return out+esc2(text.slice(last))}
+const esc2=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const KT=/(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*")|\b(package|import|class|fun|val|var|if|else|for|while|return|override|private|public|null|true|false|in|until|when|is|object|lateinit|const|this)\b|(@\w+)|\b(\d+(?:\.\d+)?)\b|\b([A-Z]\w*)\b/g;
+const XM=/(<!--[\s\S]*?-->)|(<\/?[\w.]+)|("[^"]*")|([\w:]+)(?==)/g;
+const JV=/(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*")|\b(package|import|class|interface|public|private|protected|static|final|void|int|long|double|float|boolean|char|new|extends|implements|return|if|else|for|while|do|switch|case|break|continue|try|catch|throw|throws|this|super|null|true|false|instanceof)\b|(@\w+)|\b(\d+(?:\.\d+)?)\b|\b([A-Z]\w*)\b/g;
+const highlight=(p,t)=>/\.xml$/.test(p)?hl(t,XM,['c','k','s','a']):hl(t,/\.java$/.test(p)?JV:KT,['c','s','k','a','n','t']);
+
+/* ---------- editor ---------- */
+const ta=$('#ta'),pre=$('#hl'),gut=$('#gut');
+function paint(){pre.innerHTML=highlight(active,ta.value)+'\n ';const n=ta.value.split('\n').length;gut.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');$('#editor').classList.toggle('xml',/\.xml$/.test(active))}
+function loadEditor(){ta.value=files[active];paint();ta.scrollTop=0;pre.scrollTop=0}
+ta.addEventListener('input',()=>{files[active]=ta.value;paint();save();if(active===P.xml)syncModelFromXml()});
+ta.addEventListener('scroll',()=>{pre.scrollTop=ta.scrollTop;pre.scrollLeft=ta.scrollLeft;gut.scrollTop=ta.scrollTop});
+function ins(t){ta.focus();if(!document.execCommand('insertText',false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}
+ta.addEventListener('keydown',e=>{
+  if(e.key==='Tab'){e.preventDefault();ins('    ')}
+  else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const v=ta.value,s=ta.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,ind=(v.slice(ls,s).match(/^\s*/)||[''])[0],pc=v[s-1];ins('\n'+ind+(pc==='{'?'    ':''))}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='/'){e.preventDefault();const v=ta.value,s=ta.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,le=v.indexOf('\n',s),line=v.slice(ls,le<0?v.length:le);ta.setSelectionRange(ls,le<0?v.length:le);const x=/\.xml$/.test(active);let nl;if(x){nl=/^\s*<!--.*-->\s*$/.test(line)?line.replace(/<!--\s?|\s?-->/g,''):line.replace(/^(\s*)(.*)$/,'$1<!-- $2 -->')}else{nl=/^\s*\/\//.test(line)?line.replace(/\/\/ ?/,''):line.replace(/^(\s*)/,'$1// ')}ins(nl)}
+});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save(true)}
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}
+  if(mode==='design'&&(e.key==='Delete'||e.key==='Backspace')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){delSel()}
+});
+function pos(){const v=ta.value.slice(0,ta.selectionStart).split('\n');$('#stPos').textContent='Ln '+v.length+', Col '+(v[v.length-1].length+1)}
+['keyup','click'].forEach(ev=>ta.addEventListener(ev,pos));
+
+/* ---------- tabs & tree ---------- */
+function renderTabs(){
+  const t=$('#tabs');t.innerHTML='';
+  openTabs.forEach(p=>{const d=el('div','tab'+(p===active?' on':''),esc(fname(p))+(openTabs.length>1?' <b>×</b>':''));d.onclick=e=>{if(e.target.tagName==='B'){openTabs=openTabs.filter(x=>x!==p);if(active===p)active=openTabs[0];renderTabs();showActive();return}openFile(p)};t.appendChild(d)});
+  if(active===P.xml){const m=el('div','modes','<button data-m="code">Code</button><button data-m="design">Design</button>');m.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.onclick=()=>{mode=b.dataset.m;showActive()}});t.appendChild(m)}
+}
+function openFile(p){if(!openTabs.includes(p))openTabs.push(p);active=p;if(p!==P.xml)mode='code';showActive()}
+function showActive(){
+  const d=active===P.xml&&mode==='design';
+  $('#editor').style.display=d?'none':'flex';$('#design').style.display=d?'flex':'none';
+  renderTabs();renderTree();
+  if(d){renderPalette();renderDesign()}else loadEditor();
+}
+function renderTree(){
+  const T=$('#tree');T.innerHTML='<h4>Project</h4>';
+  const rows=[['📁 app',0],['📁 src/main',1],['📁 java/com/example/myapp',2],[codeFile(),3],['📁 res/layout',2],[P.xml,3],['📁 res/values',2],[P.str,3],[P.man,2],[P.gr,1]];
+  rows.forEach(([n,l])=>{const isF=!!files[n];const d=el('div','row'+(isF&&n===active?' on':''),'<span style="margin-left:'+l*12+'px" class="'+(isF?'':'dir')+'">'+(isF?(/\.java$/.test(n)?'☕ ':/\.kt$/.test(n)?'🟣 ':/\.kts$/.test(n)?'🐘 ':'📄 ')+esc(fname(n)):esc(n)).replace('🟣','<span style="color:#b07cff">K</span>')+'</span>');if(isF)d.onclick=()=>openFile(n);T.appendChild(d)});
+}
+
+/* ---------- layout model (designer) ---------- */
+const CONT=new Set(['LinearLayout']);
+const PAL=[['LinearLayout (V)','LinearLayout',{layout_width:'match_parent',layout_height:'wrap_content',orientation:'vertical',padding:'8dp'}],['LinearLayout (H)','LinearLayout',{layout_width:'match_parent',layout_height:'wrap_content',orientation:'horizontal',padding:'8dp'}],['TextView','TextView',{layout_width:'wrap_content',layout_height:'wrap_content',text:'TextView'}],['Button','Button',{layout_width:'wrap_content',layout_height:'wrap_content',text:'Button'}],['EditText','EditText',{layout_width:'match_parent',layout_height:'wrap_content',hint:'Enter text'}],['CheckBox','CheckBox',{layout_width:'wrap_content',layout_height:'wrap_content',text:'CheckBox'}],['Switch','Switch',{layout_width:'wrap_content',layout_height:'wrap_content',text:'Switch'}],['SeekBar','SeekBar',{layout_width:'match_parent',layout_height:'wrap_content',progress:'30'}],['ProgressBar','ProgressBar',{layout_width:'match_parent',layout_height:'wrap_content',progress:'60'}],['ImageView','ImageView',{layout_width:'96dp',layout_height:'96dp'}]];
+const PFX={LinearLayout:'linearLayout',TextView:'textView',Button:'button',EditText:'editText',CheckBox:'checkBox',Switch:'switch',SeekBar:'seekBar',ProgressBar:'progressBar',ImageView:'imageView'};
+let model,sel=null,drag=null,drop=null;
+function parseXml(txt){
+  const d=new DOMParser().parseFromString(txt,'application/xml');
+  const er=d.querySelector('parsererror');if(er)throw new Error(er.textContent.split('\n')[0].slice(0,160));
+  const conv=x=>{const n={tag:x.tagName,a:{},c:[]};[...x.attributes].forEach(at=>{if(at.name.startsWith('xmlns'))return;n.a[at.name.replace(/^android:/,'').replace(/^tools:/,'tools_')]=at.value});[...x.children].forEach(ch=>n.c.push(conv(ch)));return n};
+  return conv(d.documentElement);
+}
+function toXml(n,ind){
+  ind=ind||'';let s=ind+'<'+n.tag;const pre=ind+'    ';
+  const keys=Object.keys(n.a).filter(k=>n.a[k]!==''&&n.a[k]!=null);
+  const attrs=[];if(!ind)attrs.push('xmlns:android="http://schemas.android.com/apk/res/android"');
+  const ord=['id','layout_width','layout_height'];keys.sort((a,b)=>(ord.indexOf(a)<0?9:ord.indexOf(a))-(ord.indexOf(b)<0?9:ord.indexOf(b)));
+  keys.forEach(k=>attrs.push('android:'+k+'="'+esc(n.a[k])+'"'));
+  if(attrs.length)s+='\n'+attrs.map(a=>pre+a).join('\n');
+  if(!n.c.length)return s+' />';
+  return s+'>\n\n'+n.c.map(c=>toXml(c,pre)).join('\n\n')+'\n'+ind+'</'+n.tag+'>';
+}
+function syncModelFromXml(){try{model=parseXml(files[P.xml]);sel=null;$('#stBuild').textContent='Layout parsed OK'}catch(e){$('#stBuild').textContent='Layout XML error: '+e.message}}
+syncModelFromXml();if(!model)model={tag:'LinearLayout',a:{layout_width:'match_parent',layout_height:'match_parent',orientation:'vertical'},c:[]};
+function commit(props=true){files[P.xml]=toXml(model)+'\n';files[P.xml]='<?xml version="1.0" encoding="utf-8"?>\n'+files[P.xml];save();renderDesign(props)}
+const allNodes=(n,o=[])=>{o.push(n);n.c.forEach(c=>allNodes(c,o));return o};
+const parentOf=(n,r=model)=>{for(const c of r.c){if(c===n)return r;const p=parentOf(n,c);if(p)return p}return null};
+const isDesc=(a,b)=>a===b||a.c.some(c=>isDesc(c,b));
+function uid(tag){const used=new Set(allNodes(model).map(n=>n.a.id&&n.a.id.replace('@+id/','')));let i=1;while(used.has(PFX[tag]+i))i++;return PFX[tag]+i}
+function stringsMap(){const m={};(files[P.str].match(/<string name="[^"]+">[\s\S]*?<\/string>/g)||[]).forEach(s=>{const r=s.match(/name="([^"]+)">([\s\S]*?)<\/string>/);m[r[1]]=r[2]});return m}
+const resolve=(v,S)=>{if(v==null)return '';const m=String(v).match(/^@string\/(.+)$/);return m?((S||stringsMap())[m[1]]??v):v};
+const dim=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
+
+/* ---------- shared renderer ---------- */
+function render(n,opt,par,S){
+  const A=n.a,T=n.tag;let e;const txt=resolve(A.text,S);
+  const lbl=()=>{const s=el('span','lbl');s.textContent=txt;return s};
+  switch(T){
+    case 'LinearLayout':e=el('div','v v-ll');e.style.flexDirection=A.orientation==='horizontal'?'row':'column';break;
+    case 'TextView':e=el('div','v v-tv');e.appendChild(lbl());break;
+    case 'Button':e=el('div','v v-btn');e.setAttribute('role','button');e.appendChild(lbl());break;
+    case 'EditText':{e=el('div','v v-et');const i=el('input');i.placeholder=resolve(A.hint,S);if(A.text)i.value=txt;e.appendChild(i);break}
+    case 'CheckBox':{e=el('div','v v-cb');const i=el('input');i.type='checkbox';i.checked=A.checked==='true';e.append(i,lbl());break}
+    case 'Switch':{e=el('div','v v-sw');const l=el('label','tg','<input type="checkbox"><i></i>');l.firstChild.checked=A.checked==='true';e.append(lbl(),l);break}
+    case 'SeekBar':{e=el('div','v v-sk');const i=el('input');i.type='range';i.value=A.progress||0;e.appendChild(i);break}
+    case 'ProgressBar':{e=el('div','v v-pb','<b></b>');e.firstChild.style.width=(A.progress||0)+'%';break}
+    case 'ImageView':e=el('div','v v-img','🖼');break;
+    default:e=el('div','v v-unk','&lt;'+esc(T)+'&gt; not supported in preview')
+  }
+  if(A.id)e.dataset.id=A.id.replace(/^@\+?id\//,'');e.dataset.tag=T;
+  const s=e.style,w=A.layout_width,h=A.layout_height,wt=parseFloat(A.layout_weight);
+  const horiz=par&&par.a.orientation==='horizontal';
+  if(!par){s.width='100%';s.height='100%';s.alignSelf='stretch'}
+  else{
+    const main=horiz?w:h,cross=horiz?h:w;
+    if(cross==='match_parent')s.alignSelf='stretch';
+    if(!isNaN(wt)){s.flex=wt+' 1 0'} else if(main==='match_parent'){s.flex='1 1 0'}
+    const dw=dim(w),dh=dim(h);if(dw!=null){s.width=dw+'px';s.flexShrink=0}if(dh!=null){s.height=dh+'px';s.flexShrink=0}
+    if(T!=='LinearLayout'&&!isNaN(wt)&&horiz&&w!=='match_parent'){}
+  }
+  if(par&&!horiz&&w==='match_parent'&&isNaN(wt))s.width='auto';
+  if(A.layout_margin)s.margin=dim(A.layout_margin)+'px';
+  if(A.padding)s.padding=dim(A.padding)+'px';
+  if(A.background)s.backgroundColor=A.background;
+  if(A.textColor)s.color=A.textColor;
+  if(A.textSize)s.fontSize=dim(A.textSize)+'px';
+  if(A.textStyle==='bold')s.fontWeight='700';if(A.textStyle==='italic')s.fontStyle='italic';
+  if(A.layout_gravity==='center_horizontal'||A.layout_gravity==='center')s.alignSelf=horiz?'center':'center';
+  const g=A.gravity||'';
+  if(T==='LinearLayout'){const v=A.orientation!=='horizontal';
+    if(g.includes('center')){s.alignItems=g==='center_vertical'?(v?'flex-start':'center'):(g==='center_horizontal'?(v?'center':'flex-start'):'center');
+      s.justifyContent=g==='center_horizontal'?(v?'flex-start':'center'):(g==='center_vertical'?(v?'center':'flex-start'):'center')}}
+  else if(g.includes('center')){s.textAlign='center';if(T==='Button'||T==='TextView'){s.justifyContent='center';s.display=T==='TextView'?'flex':s.display}}
+  if(opt.design){
+    e.draggable=true;e._n=n;
+    if(n===sel)e.classList.add('sel');
+    e.addEventListener('click',ev=>{ev.stopPropagation();sel=n;renderDesign()});
+    e.addEventListener('dragstart',ev=>{ev.stopPropagation();drag={move:n};ev.dataTransfer.setData('text/plain','m');ev.dataTransfer.effectAllowed='move'});
+    e.addEventListener('dragend',()=>{drag=null;clearDrop()});
+    e.addEventListener('dragover',ev=>dragOver(ev,n,e,par));
+    e.addEventListener('drop',ev=>{ev.preventDefault();ev.stopPropagation();doDrop()});
+  }else if(A.onClick){e.addEventListener('click',()=>{const f=RT.exposed[A.onClick];if(f)RT.safe(()=>f(e))})}
+  n.c.forEach(c=>e.appendChild(render(c,opt,n,S)));
+  return e;
+}
+/* ---------- designer ---------- */
+function clearDrop(){$$('.drop-in,.drop-before,.drop-after,.drop-before-h,.drop-after-h').forEach(x=>x.classList.remove('drop-in','drop-before','drop-after','drop-before-h','drop-after-h'));drop=null}
+function dragOver(ev,n,e,par){
+  if(!drag)return;ev.preventDefault();ev.stopPropagation();clearDrop();
+  if(drag.move&&isDesc(drag.move,n)&&drag.move===n){return}
+  const isC=CONT.has(n.tag);
+  if(isC&&(n.c.length===0||ev.target===e)||!par){if(!isC)return;drop={parent:n,index:n.c.length};e.classList.add('drop-in');return}
+  const r=e.getBoundingClientRect(),horiz=par.a.orientation==='horizontal';
+  const before=horiz?ev.clientX<r.left+r.width/2:ev.clientY<r.top+r.height/2;
+  drop={parent:par,index:par.c.indexOf(n)+(before?0:1)};
+  e.classList.add((before?'drop-before':'drop-after')+(horiz?'-h':''));
+}
+function doDrop(){
+  if(!drop||!drag){clearDrop();return}
+  const d=drop;let node;
+  if(drag.move){node=drag.move;if(isDesc(node,d.parent)){clearDrop();return}
+    const op=parentOf(node);if(!op){clearDrop();return}const oi=op.c.indexOf(node);op.c.splice(oi,1);if(op===d.parent&&oi<d.index)d.index--;}
+  else{node={tag:drag.tag,a:Object.assign({},drag.attrs),c:[]};node.a.id=uid(drag.tag)}
+  d.parent.c.splice(d.index,0,node);sel=node;clearDrop();drag=null;commit();
+}
+function renderPalette(){
+  const p=$('#palette');if(p.dataset.done)return;p.dataset.done=1;p.innerHTML='<h4>Palette</h4>';
+  PAL.forEach(([lab,tag,attrs])=>{const d=el('div','pi',esc(lab));d.draggable=true;d.addEventListener('dragstart',ev=>{drag={tag,attrs};ev.dataTransfer.setData('text/plain','n');ev.dataTransfer.effectAllowed='copy'});d.addEventListener('dragend',()=>{drag=null;clearDrop()});
+    d.addEventListener('dblclick',()=>{const t=sel&&CONT.has(sel.tag)?sel:model;const nn={tag,a:Object.assign({},attrs),c:[]};nn.a.id=uid(tag);t.c.push(nn);sel=nn;commit()});p.appendChild(d)});
+  p.appendChild(el('div','',"<p style='color:var(--mu);font-size:12px'>Drag onto the phone, or double-click to add into the selected layout. Drag placed views to reorder. Del removes.</p>"));
+}
+function renderDesign(props=true){
+  const [W,H]=DEV[devIdx].s,[w,h]=rot?[H,W]:[W,H];
+  const c=$('#canvas');c.style.width=w+'px';c.style.minHeight=(h-72)+'px';c.innerHTML='';
+  const bar=el('div','appbar');bar.style.fontFamily='Roboto,system-ui';bar.textContent=stringsMap().app_name||'MyApp';c.appendChild(bar);
+  const wrap=el('div','',''),S=stringsMap();wrap.style.cssText='flex:1;display:flex;flex-direction:column;min-height:'+(h-130)+'px';
+  const root=render(model,{design:true},null,S);root.style.height='auto';root.style.flex='1';wrap.appendChild(root);c.appendChild(wrap);
+  c.ondragover=ev=>{if(drag)ev.preventDefault()};
+  if(props)renderProps();
+}
+const PROPS=[['id','text'],['text','text',['TextView','Button','EditText','CheckBox','Switch']],['hint','text',['EditText']],['layout_width','sel',null,['match_parent','wrap_content']],['layout_height','sel',null,['match_parent','wrap_content']],['layout_weight','text'],['layout_margin','text'],['padding','text'],['orientation','sel',['LinearLayout'],['vertical','horizontal']],['gravity','sel',null,['','center','center_horizontal','center_vertical']],['layout_gravity','sel',null,['','center_horizontal']],['textSize','text',['TextView','Button','EditText','CheckBox','Switch']],['textColor','text',['TextView','Button','EditText','CheckBox','Switch']],['textStyle','sel',['TextView','Button','EditText','CheckBox','Switch'],['','bold','italic']],['background','text'],['checked','sel',['CheckBox','Switch'],['','true','false']],['progress','text',['SeekBar','ProgressBar']],['onClick','text',['Button','TextView','ImageView']]];
+function renderProps(){
+  const p=$('#props');p.innerHTML='<h4>Component tree</h4>';
+  const ct=el('div','ctree');const walk=(n,d)=>{const t=el('div',n===sel?'on':'','<span style="margin-left:'+d*12+'px">'+esc(n.tag)+(n.a.id?' <span style="color:var(--mu)">'+esc(n.a.id.replace('@+id/',''))+'</span>':'')+'</span>');t.onclick=()=>{sel=n;renderDesign()};ct.appendChild(t);n.c.forEach(c=>walk(c,d+1))};walk(model,0);p.appendChild(ct);
+  p.appendChild(el('h4','','Attributes'));
+  if(!sel){p.appendChild(el('div','','<span style="color:var(--mu)">Select a view on the canvas</span>'));return}
+  PROPS.forEach(([k,type,tags,opts])=>{if(tags&&!tags.includes(sel.tag))return;
+    const r=el('div','pr');r.appendChild(el('label','',k));let inp;const cur=k==='id'?(sel.a.id||'').replace('@+id/',''):(sel.a[k]||'');
+    if(type==='sel'){inp=el('select');opts.forEach(o=>{const op=el('option','',esc(o||'(none)'));op.value=o;inp.appendChild(op)});inp.value=cur}
+    else{inp=el('input');inp.value=cur}
+    inp.oninput=inp.onchange=()=>{let v=inp.value;if(k==='id')v=v?'@+id/'+v:'';if(v==='')delete sel.a[k];else sel.a[k]=v;commit(false)};
+    r.appendChild(inp);p.appendChild(r)});
+  const b=el('div','pbtn','<button data-a="up">↑ Up</button><button data-a="down">↓ Down</button><button data-a="dup">Duplicate</button><button data-a="del">Delete</button>');
+  b.onclick=e=>{const a=e.target.dataset.a;if(!a)return;const par=parentOf(sel);if(!par)return;const i=par.c.indexOf(sel);
+    if(a==='del')delSel();else if(a==='dup'){const cp=JSON.parse(JSON.stringify(sel));allNodes(cp).forEach(n=>{if(n.a.id)n.a.id='@+id/'+uid(n.tag)});par.c.splice(i+1,0,cp);sel=cp;commit()}
+    else if(a==='up'&&i>0){par.c.splice(i,1);par.c.splice(i-1,0,sel);commit()}else if(a==='down'&&i<par.c.length-1){par.c.splice(i,1);par.c.splice(i+1,0,sel);commit()}};
+  p.appendChild(b);
+}
+function delSel(){if(!sel||sel===model)return;const par=parentOf(sel);if(!par)return;par.c.splice(par.c.indexOf(sel),1);sel=null;commit()}
+
+/* ---------- devices & emulator ---------- */
+const DEV=[{n:'Pixel 7 API 34',s:[360,800]},{n:'Pixel 4 API 33',s:[360,720]},{n:'Small Phone API 30',s:[320,568]},{n:'Pixel Tablet API 34',s:[600,960]}];
+let devIdx=0,rot=false;
+DEV.forEach((d,i)=>{const o=el('option','',esc(d.n)+' ('+d.s.join('×')+')');o.value=i;$('#devSel').appendChild(o)});
+$('#devSel').onchange=e=>{devIdx=+e.target.value;fitPhone();if(mode==='design')renderDesign();if(emu.screen==='app')launchApp(true)};
+$('#rotBtn').onclick=()=>{rot=!rot;fitPhone();if(mode==='design')renderDesign();if(emu.screen==='app')launchApp(true)};
+const emu={installed:false,screen:'home',app:null};
+function fitPhone(){
+  const [W,H]=DEV[devIdx].s,[w,h]=rot?[H,W]:[W,H];
+  $('#screen').style.cssText='width:'+w+'px;height:'+h+'px';
+  const ar=$('#emuArea'),aw=ar.clientWidth-20,ah=ar.clientHeight-20;
+  const s=Math.min(aw/(w+24),ah/(h+24),1);
+  $('#phone').style.transform='scale('+s+')';
+  const box=$('#phoneBox');box.style.width=(w+24)*s+'px';box.style.height=(h+24)*s+'px';
+  $('#emuName').textContent=DEV[devIdx].n;
+}
+new ResizeObserver(fitPhone).observe($('#emuArea'));
+setInterval(()=>{const d=new Date();$('#clk').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})},5000);$('#clk').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+function setEmuState(t,on){$('#emuState').textContent=t;$('#emuDot').classList.toggle('on',!!on);$('#stEmu').textContent='Emulator: '+(on?DEV[devIdx].n+' — '+t:'stopped')}
+function showHome(){
+  emu.screen='home';const b=$('#sbody');b.innerHTML='';
+  const d=new Date();const h=el('div','home','<div class="clock">'+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</div><div class="date">'+d.toDateString()+'</div>');
+  const ic=el('div','icons');
+  [['📞','Phone'],['💬','Messages'],['📷','Camera'],['⚙','Settings']].forEach(([i,n])=>ic.appendChild(el('div','ic','<i>'+i+'</i>'+n)));
+  if(emu.installed){const a=el('div','ic my','<i>▶</i>'+esc(stringsMap().app_name||'MyApp'));a.onclick=()=>launchApp();ic.appendChild(a)}
+  h.appendChild(ic);b.appendChild(h);setEmuState('Home',true);
+}
+$('#nHome').onclick=()=>{if(emu.screen==='app')logc('I','ActivityTaskManager','Home pressed, app moved to background');showHome()};
+$('#nBack').onclick=()=>{if(emu.screen==='app'){logc('I','ActivityTaskManager','Activity MainActivity finished');showHome()}};
+$('#nRec').onclick=()=>toast('Recent apps');
+function toast(m){const s=$('#screen');const t=el('div','toast');t.textContent=m;s.appendChild(t);setTimeout(()=>t.remove(),2200)}
+
+/* ---------- Kotlin-subset -> JS ---------- */
+function kt2js(src){
+  const st=[],out=[],fns=[];let hasCreate=false;
+  src.split('\n').forEach(raw=>{
+    let l=raw;
+    if(/^\s*(package|import)\s/.test(l)){out.push('');return}
+    l=l.replace(/\b(private|public|internal|protected|override|lateinit|open)\s+/g,'');
+    if(/^\s*class\s+\w+/.test(l)){out.push('');if(l.includes('{'))st.push('skip');return}
+    if(/^\s*(super\.\w+\(.*\)|setContentView\(.*\)|enableEdgeToEdge\(\))\s*$/.test(l)){out.push('');return}
+    l=l.replace(/fun\s+(\w+)\s*\(([^)]*)\)\s*(?::\s*[\w<>?.]+)?\s*\{/,(m,n,p)=>{fns.push(n);if(n==='onCreate')hasCreate=true;return 'function '+n+'('+p.split(',').map(x=>x.replace(/:.*$/,'').trim()).filter(Boolean).join(', ')+') {'});
+    l=l.replace(/\b(val|var)\s+(\w+)\s*(?::\s*[\w<>?.,]+\s*)?=/,(m,k,n)=>(k==='val'?'const':'let')+' '+n+' =');
+    l=l.replace(/^(\s*)(val|var)\s+(\w+)\s*(?::\s*[\w<>?.,]+)?\s*$/,(m,s,k,n)=>s+'let '+n);
+    l=l.replace(/findViewById(?:<\w+>)?\(R\.id\.(\w+)\)/g,'__v("$1")');
+    l=l.replace(/Toast\.makeText\([^,]+,\s*(.+),\s*Toast\.\w+\)\.show\(\)/,'__toast($1)');
+    l=l.replace(/\bLog\.([diwev])\(/g,"__log('$1',").replace(/\bprintln\(/g,'__println(');
+    l=l.replace(/for\s*\(\s*(\w+)\s+in\s+([\w.]+)\s*\.\.\s*([\w.]+)\s*\)/,'for (let $1 = $2; $1 <= $3; $1++)');
+    l=l.replace(/for\s*\(\s*(\w+)\s+in\s+([\w.]+)\s+until\s+([\w.]+)\s*\)/,'for (let $1 = $2; $1 < $3; $1++)');
+    l=l.replace(/for\s*\(\s*(\w+)\s+in\s+([\w.]+)\s*\)/,'for (const $1 of $2)');
+    l=l.replace(/=\s*if\s*\((.+?)\)\s*(.+?)\s+else\s+(.+)$/,'= ($1) ? ($2) : ($3)');
+    l=l.replace(/\?:/g,'??').replace(/!!/g,'').replace(/\b(?:listOf|mutableListOf|arrayOf)\(/g,'__list(');
+    l=l.replace(/"((?:[^"\\]|\\.)*)"/g,(m,s)=>/\$/.test(s)?'`'+s.replace(/`/g,'\\`').replace(/\$(?!\{)([A-Za-z_]\w*)/g,'${$1}')+'`':m);
+    l=l.replace(/([\w.]+)\.(setOn\w+Listener|forEach|map|filter)\s*\{\s*(?:([\w\s,]+?)\s*->)?/,(m,o,f,p)=>o+'.'+f+'(('+(p||'it').trim()+') => \u0001');
+    let o='',q=null;
+    for(let i=0;i<l.length;i++){const c=l[i];
+      if(q){o+=c;if(c==='\\'){o+=l[++i]||''}else if(c===q)q=null;continue}
+      if(c==='"'||c==="'"||c==='`'){q=c;o+=c;continue}
+      if(c==='/'&&l[i+1]==='/'){o+=l.slice(i);break}
+      if(c==='\u0001'){st.push('cb');o+='{';continue}
+      if(c==='{'){st.push('blk');o+=c;continue}
+      if(c==='}'){const t=st.pop();o+=t==='skip'?'':t==='cb'?'})':'}';continue}
+      o+=c}
+    out.push(o);
+  });
+  if(hasCreate)out.push('onCreate();');
+  out.push('__expose({'+fns.join(',')+'});');
+  return out.join('\n');
+}
+
+/* ---------- Java-subset -> JS ---------- */
+function java2js(src){
+  const st=[],out=[],fns=[];let hasCreate=false;
+  const KW=/^(if|else|for|while|switch|return|new|throw|case|catch|do|try)$/;
+  const TY='(?:int|long|double|float|boolean|char|byte|short|String|[A-Z][\\w<>\\[\\],.?]*)(?:\\[\\])?';
+  src.split('\n').forEach(raw=>{
+    let l=raw;
+    if(/^\s*(package|import)\s/.test(l)||/^\s*@\w+(\(.*\))?\s*$/.test(l)){out.push('');return}
+    l=l.replace(/\b(public|private|protected|static|final|abstract|synchronized)\s+/g,'');
+    if(/^\s*class\s+\w+/.test(l)){out.push('');if(l.includes('{'))st.push('skip');return}
+    if(/^\s*(super\.\w+\(.*\)|setContentView\(.*\))\s*;?\s*$/.test(l)){out.push('');return}
+    l=l.replace(/new\s+[\w.]+\(\)\s*\{\s*$/,'\u0002');
+    const mm=l.match(/^(\s*)([A-Za-z_][\w<>\[\],.?]*)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws [\w, ]+)?\{\s*$/);
+    if(mm&&!KW.test(mm[2])&&!KW.test(mm[3])){
+      const ps=mm[4].split(',').map(x=>x.trim().split(/\s+/).pop()).filter(Boolean).join(', ');
+      if(st[st.length-1]==='anon')l=mm[1]+mm[3]+'('+ps+') {';
+      else{fns.push(mm[3]);if(mm[3]==='onCreate')hasCreate=true;l=mm[1]+'function '+mm[3]+'('+ps+') {'}
+    }
+    l=l.replace(/\(\s*[A-Z]\w*\s*\)\s*(?=findViewById)/,'');
+    l=l.replace(new RegExp('^(\\s*)'+TY+'\\s+(\\w+)\\s*=(?!=)'),'$1let $2 =');
+    l=l.replace(new RegExp('^(\\s*)'+TY+'\\s+(\\w+)\\s*;'),'$1let $2;');
+    l=l.replace(/for\s*\(\s*(?:int|long|double)\s+(\w+)\s*=/,'for (let $1 =');
+    l=l.replace(new RegExp('for\\s*\\(\\s*'+TY+'\\s+(\\w+)\\s*:\\s*([^)]+)\\)'),'for (const $1 of $2)');
+    l=l.replace(/catch\s*\(\s*[\w.|\s]+\s+(\w+)\s*\)/,'catch ($1)');
+    l=l.replace(/new\s+\w*Exception\(/g,'new Error(');
+    l=l.replace(/new\s+(?:ArrayList|LinkedList)<[^>]*>\(\)/g,'[]');
+    l=l.replace(/findViewById\(R\.id\.(\w+)\)/g,'__v("$1")');
+    l=l.replace(/Toast\.makeText\([^,]+,\s*(.+),\s*Toast\.\w+\)\.show\(\)/,'__toast($1)');
+    l=l.replace(/\bLog\.([diwev])\(/g,"__log('$1',").replace(/System\.out\.println\(/g,'__println(').replace(/System\.out\.print\(/g,'__println(');
+    l=l.replace(/Integer\.parseInt\(/g,'__toInt(').replace(/Double\.parseDouble\(/g,'__toDouble(').replace(/String\.valueOf\(/g,'String(').replace(/String\.format\(/g,'__fmt(');
+    l=l.replace(/\.isChecked\(\)/g,'.isChecked').replace(/\.getProgress\(\)/g,'.progress').replace(/\.isEnabled\(\)/g,'.isEnabled').replace(/\.getVisibility\(\)/g,'.visibility').replace(/\.length\(\)/g,'.length').replace(/\.size\(\)/g,'.length');
+    l=l.replace(/\(([^()]*)\)\s*->/g,(m,p)=>'('+p.split(',').map(x=>x.trim().split(/\s+/).pop()).filter(Boolean).join(', ')+') =>').replace(/(\w+)\s*->/g,'$1 =>');
+    let o='',q=null;
+    for(let i=0;i<l.length;i++){const c=l[i];
+      if(q){o+=c;if(c==='\\'){o+=l[++i]||''}else if(c===q)q=null;continue}
+      if(c==='"'||c==="'"){q=c;o+=c;continue}
+      if(c==='/'&&l[i+1]==='/'){o+=l.slice(i);break}
+      if(c==='\u0002'){st.push('anon');o+='{';continue}
+      if(c==='{'){st.push('blk');o+=c;continue}
+      if(c==='}'){const t=st.pop();o+=t==='skip'?'':'}';continue}
+      o+=c}
+    out.push(o);
+  });
+  if(hasCreate)out.push('onCreate(null);');
+  out.push('__expose({'+fns.join(',')+'});');
+  return out.join('\n');
+}
+Object.assign(window,{
+  Integer:{parseInt:s=>String(s).toInt(),valueOf:s=>typeof s==='number'?s:String(s).toInt(),MAX_VALUE:2147483647,MIN_VALUE:-2147483648,toString:n=>String(n)},
+  Double:{parseDouble:s=>String(s).toDouble(),valueOf:s=>+s},
+  __toInt:s=>String(s).toInt(),__toDouble:s=>String(s).toDouble(),
+  __fmt:(f,...a)=>{let i=0;return f.replace(/%(?:(\d+)\$)?([-+0 ]*)(\d*)(?:\.(\d+))?([dsfxXc%n])/g,(m,pos,fl,w,p,t)=>{if(t==='%')return '%';if(t==='n')return '\n';const v=a[i++];let s;if(t==='d')s=String(Math.trunc(v));else if(t==='f')s=Number(v).toFixed(p===undefined?6:+p);else if(t==='x'||t==='X')s=Number(v).toString(16);else s=String(v);if(w)s=fl.includes('-')?s.padEnd(+w):s.padStart(+w,fl.includes('0')?'0':' ');return s})}
+});
+String.prototype.equals=function(x){return String(this)===String(x)};String.prototype.equalsIgnoreCase=function(x){return String(this).toLowerCase()===String(x).toLowerCase()};
+Error.prototype.getMessage=function(){return this.message};
+(function shims(){
+  String.prototype.toInt=function(){const n=parseInt(this,10);if(isNaN(n)||!/^\s*-?\d+\s*$/.test(this))throw new Error('java.lang.NumberFormatException: For input string: "'+this+'"');return n};
+  String.prototype.toDouble=function(){const n=parseFloat(this);if(isNaN(n))throw new Error('java.lang.NumberFormatException: For input string: "'+this+'"');return n};
+  Number.prototype.toInt=function(){return Math.trunc(this)};
+  String.prototype.isEmpty=function(){return this.length===0};String.prototype.isNotEmpty=function(){return this.length>0};String.prototype.isBlank=function(){return this.trim().length===0};
+  String.prototype.uppercase=function(){return this.toUpperCase()};String.prototype.lowercase=function(){return this.toLowerCase()};
+  Array.prototype.isEmpty=function(){return this.length===0};Array.prototype.add=function(x){this.push(x);return true};
+  Object.defineProperty(Array.prototype,'size',{get(){return this.length},configurable:true});
+})();
+const ColorK={parseColor:s=>s,RED:'#f44336',GREEN:'#4caf50',BLUE:'#2196f3',BLACK:'#000',WHITE:'#fff',GRAY:'#888',YELLOW:'#ffeb3b'};
+const ViewK={VISIBLE:0,INVISIBLE:4,GONE:8};
+
+/* ---------- runtime ---------- */
+const RT={exposed:{},root:null,
+  safe(fn){try{return fn()}catch(e){RT.crash(e)}},
+  crash(e){const msg=(e&&e.message)||String(e);logc('E','AndroidRuntime','FATAL EXCEPTION: main\nProcess: com.example.myapp, PID: 4242\n'+msg.replace(/^java\.lang\./,'java.lang.')+'\n\tat com.example.myapp.MainActivity.onCreate('+fname(codeFile())+')');
+    const s=$('#screen'),c=el('div','crash','<div><b>MyApp has stopped</b><br><span style="color:#666;font-size:12px">'+esc(msg.slice(0,120))+'</span><br><button>Close app</button></div>');c.querySelector('button').onclick=()=>{c.remove();showHome()};s.appendChild(c);setEmuState('Crashed',true)},
+  view(id){const e=RT.root&&RT.root.querySelector('[data-id="'+id+'"]');if(!e)throw new Error('java.lang.NullPointerException: findViewById(R.id.'+id+') returned null — id not in activity_main.xml');return proxy(e)}
+};
+const cb=f=>typeof f==='function'?f:(...a)=>Object.values(f).find(x=>typeof x==='function')(...a);
+function proxy(e){
+  const t=e.dataset.tag,inp=e.querySelector('input'),lb=e.querySelector('.lbl');
+  const o={
+    get text(){return t==='EditText'?inp.value:(lb?lb.textContent:'')},
+    set text(v){if(t==='EditText')inp.value=String(v);else if(lb)lb.textContent=String(v)},
+    get hint(){return inp?inp.placeholder:''},set hint(v){if(inp)inp.placeholder=v},
+    get isChecked(){return inp?inp.checked:false},set isChecked(v){if(inp)inp.checked=!!v},
+    get progress(){return inp?+inp.value:parseFloat(e.firstChild.style.width)||0},set progress(v){if(inp)inp.value=v;else if(e.firstChild)e.firstChild.style.width=v+'%'},
+    get visibility(){return e.style.display==='none'?8:0},set visibility(v){e.style.display=v===8?'none':'';e.style.visibility=v===4?'hidden':''},
+    get isEnabled(){return !e.dataset.dis},set isEnabled(v){e.dataset.dis=v?'':'1';e.style.opacity=v?1:.4;e.style.pointerEvents=v?'':'none';if(inp)inp.disabled=!v},
+    get textSize(){return parseFloat(e.style.fontSize)||14},set textSize(v){e.style.fontSize=v+'px'},
+    setText(v){o.text=v},getText(){return o.text},setTextColor(c){e.style.color=c},setBackgroundColor(c){e.style.backgroundColor=c},setVisibility(v){o.visibility=v},setEnabled(v){o.isEnabled=v},setProgress(v){o.progress=v},setChecked(v){o.isChecked=v},
+    setHint(v){o.hint=v},setTextSize(v){o.textSize=v},
+    setOnClickListener(f){const fn=cb(f);e.addEventListener('click',ev=>RT.safe(()=>fn(o)))},
+    setOnCheckedChangeListener(f){const fn=cb(f);if(inp)inp.addEventListener('change',()=>RT.safe(()=>fn(o,inp.checked)))},
+    setOnSeekBarChangeListener(f){const fn=cb(f);if(inp)inp.addEventListener('input',()=>RT.safe(()=>fn(o,+inp.value,true)))}
+  };
+  return o;
+}
+let apk=null;
+function launchApp(quiet){
+  if(!apk)return;emu.screen='app';const b=$('#sbody');b.innerHTML='';setEmuState('Running app',true);
+  const sp=el('div','splash','<div style="text-align:center"><div style="width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#3ddc84,#0a8f4f);display:grid;place-items:center;color:#fff;font-size:32px;margin:auto">▶</div></div>');b.appendChild(sp);
+  if(!quiet)logc('I','ActivityTaskManager','START u0 {act=android.intent.action.MAIN cmp=com.example.myapp/.MainActivity}');
+  setTimeout(()=>{
+    if(emu.screen!=='app')return;b.innerHTML='';
+    const S=apk.strings;const bar=el('div','appbar');bar.textContent=S.app_name||'MyApp';const c=el('div','appc');
+    let tree;try{tree=apk.layout}catch(e){}
+    const root=render(tree,{design:false},null,S);root.style.flex='1';root.style.height='auto';c.appendChild(root);b.append(bar,c);RT.root=root;RT.exposed={};
+    logc('I','MainActivity','onCreate: layout inflated');
+    try{
+      const fn=new Function('__v','__toast','__log','__println','__list','__expose','Color','View',apk.js);
+      fn(id=>RT.view(id),m=>{toast(m);logc('I','Toast',String(m))},(lv,tag,msg)=>logc(lv.toUpperCase(),tag,String(msg)),m=>logc('I','System.out',String(m)),(...a)=>a,x=>Object.assign(RT.exposed,x),ColorK,ViewK);
+    }catch(e){RT.crash(e)}
+  },quiet?50:650);
+}
+function stopApp(){if(emu.screen==='app'){logc('I','ActivityManager','Force stopping com.example.myapp');showHome()}setEmuState(emu.screen==='home'?'Home':'Stopped',true)}
+$('#stopBtn').onclick=stopApp;
+
+/* ---------- logs ---------- */
+function ts(){const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')}
+function logc(lv,tag,msg){const d=el('div',{E:'e',W:'w',I:'i',D:'d',V:'m'}[lv]||'i');d.dataset.t=(tag+' '+msg).toLowerCase();d.textContent=ts()+'  4242-4242 '+lv+'/'+tag+': '+msg;const L=$('#logcat');L.appendChild(d);applyFilter();L.scrollTop=1e9}
+function applyFilter(){const f=$('#lcFilter').value.toLowerCase();$$('#logcat > div').forEach(d=>d.style.display=!f||d.dataset.t.includes(f)?'':'none')}
+$('#lcFilter').oninput=applyFilter;
+function blog(t,c){const d=el('div',c||'');d.textContent=t;const L=$('#buildLog');L.appendChild(d);L.scrollTop=1e9}
+function panel(id){$$('.bt').forEach(b=>b.classList.toggle('on',b.dataset.p===id));$$('.log').forEach(l=>l.classList.toggle('on',l.id===id));if(id==='term')$('#termIn').focus()}
+$$('.bt').forEach(b=>b.onclick=()=>panel(b.dataset.p));
+$('#clrBtn').onclick=()=>{const a=$$('.log.on')[0];if(a.id==='term')$('#termOut').innerHTML='';else a.innerHTML=''};
+
+/* ---------- build ---------- */
+let building=false;
+async function build(opts={}){
+  if(building)return false;building=true;panel('buildLog');$('#buildLog').innerHTML='';
+  const t0=performance.now();const g=m=>blog(m,'g');
+  blog('> Executing: gradlew assembleDebug','m');$('#stBuild').textContent='Gradle: building…';
+  const task=async(n,ms=140)=>{blog('> Task '+n);await sleep(ms)};
+  let err=null,js='',layout=null;const S=stringsMap();
+  try{
+    await task(':app:preBuild UP-TO-DATE',90);
+    await task(':app:processDebugManifest');
+    try{const m=parseXml(files[P.man]);if(m.tag!=='manifest')throw new Error('root element must be <manifest>');if(!/android\.intent\.category\.LAUNCHER/.test(files[P.man]))throw new Error('no LAUNCHER activity declared')}catch(e){err='e: AndroidManifest.xml: '+e.message;throw 0}
+    await task(':app:mergeDebugResources');
+    try{parseXml(files[P.str])}catch(e){err='e: strings.xml: '+e.message;throw 0}
+    try{layout=parseXml(files[P.xml])}catch(e){err='e: activity_main.xml: '+e.message;throw 0}
+    const unk=allNodes(layout).filter(n=>!PFX[n.tag]);if(unk.length){err='e: activity_main.xml: Unsupported widget <'+unk[0].tag+'> in this simulator';throw 0}
+    const ids=allNodes(layout).map(n=>n.a.id).filter(Boolean);const dup=ids.find((x,i)=>ids.indexOf(x)!==i);if(dup){err='e: activity_main.xml: Duplicate id '+dup;throw 0}
+    await task(':app:compileDebug'+(lang==='java'?'JavaWithJavac':'Kotlin'),350);
+    const csrc=files[codeFile()];try{js=lang==='java'?java2js(csrc):kt2js(csrc);new Function('__v','__toast','__log','__println','__list','__expose','Color','View',js)}catch(e){err='e: '+fname(codeFile())+': Syntax error — '+e.message+' (simulator supports a '+(lang==='java'?'Java':'Kotlin')+' subset: variables, methods, if/else, for, lambdas, findViewById, click/checked listeners, Toast, Log)';throw 0}
+    const refs=[...csrc.matchAll(/R\.id\.(\w+)/g)].map(m=>m[1]);const have=new Set(ids.map(i=>i.replace('@+id/','')));
+    const bad=refs.find(r=>!have.has(r));if(bad){err='e: '+fname(codeFile())+': cannot find symbol R.id.'+bad;throw 0}
+    await task(':app:dexBuilderDebug',200);await task(':app:mergeDebugJavaResource',90);await task(':app:packageDebug',220);await task(':app:assembleDebug',90);
+  }catch(e){if(e!==0){err=err||'e: '+(e&&e.message||e)}}
+  const sec=((performance.now()-t0)/1000).toFixed(1);
+  if(err){blog(err,'e');blog('\nBUILD FAILED in '+sec+'s','e');$('#stBuild').textContent='Gradle: build failed';building=false;return false}
+  const size=(1.82+(files[codeFile()].length+files[P.xml].length)/1e6).toFixed(2);
+  apk={js,layout,strings:S,size,at:new Date()};
+  g('\nBUILD SUCCESSFUL in '+sec+'s');blog('7 actionable tasks: 7 executed','m');
+  blog('APK: app/build/outputs/apk/debug/app-debug.apk ('+size+' MB)  [simulated artifact]','i');
+  $('#stBuild').textContent='Gradle: build OK ('+sec+'s)';building=false;return true;
+}
+async function buildApk(){const ok=await build();if(ok)showModal('<h3 style="margin:0">APK built (simulated)</h3><p style="color:var(--mu);margin:0">app-debug.apk · '+apk.size+' MB · com.example.myapp · minSdk 24 / targetSdk 34</p><p style="margin:0">This simulated build can’t be installed on a phone. Click “Get real APK” to download a ready Android project that builds a real, installable app-debug.apk.</p><div class="r"><button class="tb" onclick="closeModal()">Close</button><button class="tb run" onclick="closeModal();run()">▶ Install &amp; run</button><button class="tb" onclick="closeModal();downloadApk()">⬇ Get real APK</button></div>')}
+function cleanProject(){apk=null;panel('buildLog');$('#buildLog').innerHTML='';blog('> Task :app:clean','m');blog('BUILD SUCCESSFUL','g');emu.installed=false;if(emu.screen==='home')showHome()}
+async function run(){
+  const ok=await build();if(!ok)return;
+  panel('logcat');logc('I','PackageManager','Installing app-debug.apk on '+DEV[devIdx].n);setEmuState('Installing…',true);await sleep(500);
+  emu.installed=true;logc('I','PackageManager','Success: Package com.example.myapp installed');launchApp();
+}
+$('#runBtn').onclick=run;$('#mkBtn').onclick=()=>build();$('#apkBtn').onclick=buildApk;$('#expBtn').onclick=exportProject;$('#dlBtn').onclick=downloadApk;
+
+/* ---------- terminal ---------- */
+function tout(t,c){const d=el('div',c||'');d.textContent=t;$('#termOut').appendChild(d);$('#term').scrollTop=1e9}
+tout('Android Studio Simulator terminal — type "help"','m');
+$('#termIn').addEventListener('keydown',async e=>{
+  if(e.key!=='Enter')return;const c=e.target.value.trim();e.target.value='';if(!c)return;tout('$ '+c,'g');
+  if(c==='help')tout('commands: ./gradlew assembleDebug · adb devices · adb install app-debug.apk · adb shell am start -n com.example.myapp/.MainActivity · ls · clear');
+  else if(c==='clear')$('#termOut').innerHTML='';
+  else if(c==='ls')tout('app  build.gradle.kts  gradlew  settings.gradle.kts');
+  else if(/^\.\/gradlew\s+(assemble|assembleDebug|build)/.test(c)){tout('(see Build tab)');await build()}
+  else if(c==='adb devices')tout('List of devices attached\nemulator-5554\tdevice');
+  else if(/^adb install/.test(c)){if(!apk)tout('adb: failed to stat app-debug.apk: No such file (run ./gradlew assembleDebug first)','e');else{emu.installed=true;if(emu.screen==='home')showHome();tout('Performing Streamed Install\nSuccess')}}
+  else if(/^adb shell am start/.test(c)){if(!emu.installed)tout('Error: Activity class does not exist.','e');else{launchApp();tout('Starting: Intent { cmp=com.example.myapp/.MainActivity }')}}
+  else tout(c.split(' ')[0]+': command not found','e');
+});
+
+/* ---------- modal / misc ---------- */
+function showModal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function exportProject(){
+  const txt=Object.keys(P).filter(k=>k!==(lang==='java'?'kt':'java')).map(k=>'// ===== '+P[k]+' =====\n'+files[P[k]]).join('\n');
+  showModal('<h3 style="margin:0">Export project</h3><p style="margin:0;color:var(--mu)">Copy these files into a new Android Studio “Empty Views Activity” project (package com.example.myapp) to build a real APK.</p><textarea id="expTa" readonly></textarea><div class="r"><button class="tb" onclick="closeModal()">Close</button><button class="tb run" id="cpBtn">Copy all</button></div>');
+  $('#expTa').value=txt;$('#cpBtn').onclick=()=>{$('#expTa').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard.writeText(txt).then(()=>{},()=>{});ok=true}catch(e){}$('#cpBtn').textContent=ok?'Copied ✓':'Press Ctrl+C'};
+}
+
+/* ---------- real APK: downloadable Gradle project + CI ---------- */
+function projectFiles(){
+  const J=lang==='java',F={};
+  F['settings.gradle.kts']=['pluginManagement {','    repositories {','        google()','        mavenCentral()','        gradlePluginPortal()','    }','}','dependencyResolutionManagement {','    repositories {','        google()','        mavenCentral()','    }','}','rootProject.name = "MyApp"','include(":app")',''].join('\n');
+  F['build.gradle.kts']=['plugins {','    id("com.android.application") version "8.5.2" apply false','    id("org.jetbrains.kotlin.android") version "1.9.24" apply false','}',''].join('\n');
+  F['gradle.properties']='org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nandroid.nonTransitiveRClass=true\n';
+  F['.gitignore']='*.iml\n.gradle\n/local.properties\n/.idea\n.DS_Store\nbuild\n/captures\n';
+  const custom=files[P.gr]!==DEFAULTS[P.gr];
+  F['app/build.gradle.kts']=custom?files[P.gr]:[
+    'plugins {','    id("com.android.application")'].concat(J?[]:['    id("org.jetbrains.kotlin.android")']).concat(['}','','android {','    namespace = "com.example.myapp"','    compileSdk = 34','','    defaultConfig {','        applicationId = "com.example.myapp"','        minSdk = 24','        targetSdk = 34','        versionCode = 1','        versionName = "1.0"','    }','','    compileOptions {','        sourceCompatibility = JavaVersion.VERSION_1_8','        targetCompatibility = JavaVersion.VERSION_1_8','    }'],J?[]:['    kotlinOptions {','        jvmTarget = "1.8"','    }'],['}','','dependencies {'],J?[]:['    implementation("androidx.core:core-ktx:1.12.0")'],['    implementation("androidx.appcompat:appcompat:1.6.1")','    implementation("com.google.android.material:material:1.11.0")','}','']).join('\n');
+  F['app/src/main/AndroidManifest.xml']=files[P.man];
+  F['app/src/main/res/layout/activity_main.xml']=files[P.xml];
+  F['app/src/main/res/values/strings.xml']=files[P.str];
+  F['app/src/main/res/values/themes.xml']='<resources>\n    <style name="Theme.MyApp" parent="Theme.MaterialComponents.DayNight.DarkActionBar" />\n</resources>\n';
+  F[J?P.java:P.kt]=files[J?P.java:P.kt];
+  F['.github/workflows/build-apk.yml']=['name: Build APK','on:','  push:','  workflow_dispatch:','jobs:','  build:','    runs-on: ubuntu-latest','    steps:','      - uses: actions/checkout@v4','      - uses: actions/setup-java@v4','        with:','          distribution: temurin','          java-version: 17','      - uses: gradle/actions/setup-gradle@v4','        with:','          gradle-version: 8.7','      - run: gradle assembleDebug --no-daemon','      - uses: actions/upload-artifact@v4','        with:','          name: app-debug-apk','          path: app/build/outputs/apk/debug/app-debug.apk',''].join('\n');
+  F['README.md']=['# MyApp (generated by Android Studio Simulator)','','Language: '+(J?'Java':'Kotlin'),'','## Get a real APK without installing anything (GitHub)','1. Create a new GitHub repository and upload every file in this folder (keep the .github folder).','2. Open the repo > Actions > "Build APK" (it runs on every push; or press Run workflow).','3. When it finishes (about 5 minutes), open the run and download the artifact "app-debug-apk". Unzip it to get app-debug.apk.','','## Or with Android Studio','File > Open this folder, wait for Gradle sync, then Build > Build Bundle(s) / APK(s) > Build APK(s).','The file is at app/build/outputs/apk/debug/app-debug.apk','','## Install on another phone','Copy app-debug.apk to the phone (USB, Drive, messaging), open it, and allow "Install unknown apps" for the app you opened it from. It is a debug-signed build meant for testing.',''].join('\n');
+  return F;
+}
+async function saveFile(filename,blob){
+  let d=null;try{d=window.claude&&await window.claude.use('downloads')}catch(e){}
+  if(!d)throw new Error('Downloads are not available in this view');
+  await d.save({filename,data:blob});
+}
+async function downloadProjectZip(){
+  const st=$('#dlStatus');
+  if(!window.JSZip){st.textContent='ZIP library failed to load (check connection).';return}
+  try{const z=new JSZip();const F=projectFiles();Object.keys(F).forEach(k=>z.file(k,F[k]));
+    const blob=await z.generateAsync({type:'blob'});st.textContent='Saving…';await saveFile('MyApp-android-project.zip',blob);st.textContent='Saved MyApp-android-project.zip ✓'}
+  catch(e){st.textContent=(e&&e.message)||'Download was cancelled';}
+}
+function downloadApk(){
+  showModal('<h3 style="margin:0">Download APK</h3><p style="margin:0">A real <code>.apk</code> has to be compiled by the Android SDK, which can’t run inside a web page. So this downloads a complete Android project (your current '+(lang==='java'?'Java':'Kotlin')+' code, layout, manifest, Gradle files) plus a GitHub Actions workflow that builds the APK for you:</p><ol style="margin:0;padding-left:20px;line-height:1.7"><li>Download the ZIP and unzip it.</li><li>Upload the files to a new GitHub repo (keep the <code>.github</code> folder).</li><li>Actions → “Build APK” → download artifact <b>app-debug-apk</b> (~5 min).</li><li>Send <code>app-debug.apk</code> to the other phone and install it (allow unknown sources).</li></ol><p style="margin:0;color:var(--mu)">Prefer Android Studio? Open the unzipped folder and use Build → Build APK(s).</p><div id="dlStatus" style="color:var(--gr);min-height:18px"></div><div class="r"><button class="tb" onclick="closeModal()">Close</button><button class="tb" onclick="closeModal();exportProject()">Copy files instead</button><button class="tb run" onclick="downloadProjectZip()">⬇ Download project ZIP</button></div>');
+}
+function resetProject(){files=JSON.parse(JSON.stringify(DEFAULTS));openTabs=[codeFile(),P.xml];active=codeFile();mode='code';syncModelFromXml();apk=null;save();showActive();showHome()}
+function about(){showModal('<h3 style="margin:0">Android Studio Simulator</h3><p style="margin:0">Browser-based simulation: code editor with highlighting, drag-and-drop layout designer (two-way synced with XML), virtual device, simulated Gradle build, Logcat and terminal.</p><p style="margin:0;color:var(--mu)">Execution uses a Java/Kotlin-subset translator (variables, methods, if/else, for, lambdas and anonymous OnClickListener, findViewById, click/checked listeners, Toast, Log). It does not run the real Android SDK/JVM, so real APKs need Android Studio — use Export project.</p><div class="r"><button class="tb" onclick="closeModal()">OK</button></div>')}
+
+$('#langSel').value=lang;$('#stLang').textContent=lang==='java'?'Java':'Kotlin';
+$('#langSel').onchange=e=>{lang=e.target.value;try{localStorage.setItem('asim-lang',lang)}catch(_){}$('#stLang').textContent=lang==='java'?'Java':'Kotlin';apk=null;openTabs=[codeFile(),P.xml];active=codeFile();mode='code';showActive()};
+/* ---------- init ---------- */
+showActive();showHome();fitPhone();
+logc('I','Emulator','Virtual device booted: '+DEV[0].n);
+</script>
+</body>
+</html>
